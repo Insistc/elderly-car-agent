@@ -1,0 +1,7 @@
+<script setup>
+import {onBeforeUnmount,onMounted,ref,watch} from 'vue';import * as echarts from 'echarts/core';import {LineChart} from 'echarts/charts';import {GridComponent} from 'echarts/components';import {CanvasRenderer} from 'echarts/renderers';
+echarts.use([LineChart,GridComponent,CanvasRenderer]);
+const props=defineProps({points:{type:Array,default:()=>[]}}),host=ref();let chart,observer;
+function render(){if(!chart)return;const rows=props.points.length?props.points:[{time:'等待',value:0}];chart.setOption({animationDuration:300,grid:{left:28,right:8,top:12,bottom:20},xAxis:{type:'category',data:rows.map(x=>x.time.slice(0,5)),axisLine:{lineStyle:{color:'#dce6e7'}},axisLabel:{fontSize:9,color:'#829397'}},yAxis:{type:'value',min:0,max:100,interval:50,axisLabel:{fontSize:9,color:'#829397'},splitLine:{lineStyle:{color:'#edf2f2'}}},series:[{type:'line',data:rows.map(x=>x.value),smooth:true,symbolSize:6,lineStyle:{color:'#ef6258',width:2},itemStyle:{color:'#ef6258'},areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'#ef625833'},{offset:1,color:'#ef625800'}]}},label:{show:props.points.length>0,position:'top',fontSize:9,color:'#b84f48'}}]})}
+onMounted(()=>{chart=echarts.init(host.value);render();observer=new ResizeObserver(()=>chart.resize());observer.observe(host.value)});watch(()=>props.points,render,{deep:true});onBeforeUnmount(()=>{observer?.disconnect();chart?.dispose()});
+</script><template><div ref="host" class="risk-chart"></div></template>

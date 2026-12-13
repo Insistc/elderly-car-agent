@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {present} from './presentation.js';
+const entry=(type,output={},extra={})=>({session_id:'s1',type,output,...extra});
+const base={session_id:'s1',session_status:'waiting_feedback',actor:{state:'standing'},risk:55,time:30,outSince:4,next_check:124,events:[]};
+test('到达门口、开灯成功不能标记闭环完成',()=>{const p=present({...base,events:[entry('离床事件'),entry('工具成功',{action:{tool:'turn_on_light',purpose:'initial'},result:{message:'灯已开'}})]});assert.equal(p.outcome,'闭环进行中');assert.notEqual(p.steps[4].status,'done');assert.match(p.feedback,/未收到/);});
+test('手动回床明确标注，保留记录完成状态',()=>{const p=present({...base,session_status:'completed',risk:0,feedback_source:'manual',actor:{state:'lying'},events:[entry('回床事件'),entry('任务完成')]});assert.equal(p.outcome,'闭环已完成');assert.match(p.explanation,/不据此认定提醒/);assert.equal(p.steps[4].status,'done');});
+test('隔离上一任务的信息，不把模拟响应写成真实效果',()=>{const p=present({...base,session_status:'completed',feedback_source:'simulated_reminder',events:[entry('记忆查询',{wake_count:99},{session_id:'old'}),entry('回床事件'),entry('任务完成')]});assert.equal(p.why.length,0);assert.match(p.explanation,/模拟老人/);});
+test('失败与升级均不误报完成',()=>{assert.equal(present({...base,session_status:'needs_attention'}).outcome,'闭环中断');const p=present({...base,events:[entry('工具成功',{action:{tool:'notify_family',purpose:'escalation'},result:{message:'已通知'}})]});assert.equal(p.outcome,'闭环进行中');assert.match(p.headline,/升级/);});
+
+test('无工具调用的自主回床也有明确处理结论',()=>{const p=present({...base,session_status:'completed',feedback_source:'spontaneous',events:[entry('策略选择',{decision:'observe',actions:[]}),entry('回床事件'),entry('任务完成')]});assert.equal(p.observing,true);assert.equal(p.steps[2].status,'done');assert.match(p.explanation,/没有执行提醒/);assert.equal(p.outcome,'闭环已完成');});
+test('自主回床不掩盖已经发出的提醒',()=>{const p=present({...base,session_status:'completed',feedback_source:'spontaneous',events:[entry('工具成功',{action:{tool:'voice_reminder',purpose:'initial'},result:{message:'提醒'}}),entry('回床事件'),entry('任务完成')]});assert.equal(p.observing,false);assert.doesNotMatch(p.explanation,/没有执行提醒/);});

@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {World} from './world.js';
+const advance=(w,n)=>{for(let i=0;i<n*20;i++)w.tick(.05);};
+test('起身终态才发事件，响应提醒后完成回床',()=>{const w=new World();w.rise();advance(w,3);assert.equal(w.outSince,null);advance(w,2);assert.equal(w.count,3);assert.equal(w.risk,55);assert.equal(w.light,true);advance(w,10);assert.equal(w.actor.state,'lying');assert.equal(w.risk,0);assert.equal(w.peak,65);assert.equal(w.events.filter(e=>e.type==='回床事件').length,1);});
+test('不响应持续观察，300秒升级仅一次',()=>{const w=new World({response:'ignore'});w.rise();advance(w,125);assert.equal(w.risk,65);assert.equal(w.session,'等待反馈');advance(w,190);assert.equal(w.risk,75);assert.equal(w.events.filter(e=>e.type==='升级干预').length,1);});
+test('暂停不推进；重复起床不增加次数；亮灯不重复开灯',()=>{const w=new World({light:true,response:'ignore'});w.rise();w.rise();w.paused=true;advance(w,10);assert.equal(w.time,0);w.paused=false;advance(w,5);w.rise();assert.equal(w.count,3);assert.equal(w.peak,55);assert.equal(w.events.some(e=>e.message==='打开卧室灯'),false);});
+test('移动途中回床必须经过躺下终态',()=>{const w=new World({response:'ignore'});w.rise();advance(w,5);w.walk();advance(w,2);assert.ok(w.actor.x>-.35);w.returnToBed();assert.notEqual(w.session,'本轮干预完成');advance(w,15);assert.equal(w.session,'本轮干预完成');assert.equal(w.actor.x,-1.3);});

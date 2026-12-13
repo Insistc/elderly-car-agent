@@ -1,0 +1,17 @@
+**/.env
+**/.env.*
+**/.git
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+backend/data
+deploy/auth
+deploy/backups
+docs
+*.docx
+*.zip
+*.tar
+*.tar.gz
+**/*.sqlite3*
